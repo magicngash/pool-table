@@ -25,7 +25,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 .empty{padding:22px;text-align:center;color:var(--muted);border:1px dashed #cbd5df;border-radius:9px}
 .match-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.match{border:1px solid var(--line);border-radius:11px;padding:12px;background:#fff}.match-top{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px;margin-bottom:8px}.match-player{display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-weight:650;gap:8px}.score-input{width:62px;text-align:center;padding:6px}.bracket{display:flex;gap:16px;overflow:auto;padding:7px 2px 14px}.bracket-round{min-width:190px;flex:1}.bracket-round h3{color:var(--muted)}.bracket-match{border:1px solid var(--line);border-radius:8px;margin:10px 0;padding:8px;background:#fff;font-size:12px}.bracket-match div{padding:5px 0}.bracket-match .won{font-weight:800;color:var(--green)}
 .winner{color:var(--green);font-weight:800}.saved-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:#fff}.saved-row.active{border-color:var(--green);background:var(--green2)}.saved-row .actions{margin:0}
-.notice{padding:10px 12px;background:#eef5f1;border:1px solid #d2e7da;color:#245b42;border-radius:8px;font-size:12px;margin:10px 0}.muted{color:var(--muted)}.hidden{display:none!important}.footer-note{font-size:11px;color:var(--muted);margin-top:15px}
+.contextbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;margin-bottom:16px;background:var(--nav);color:#fff;border-radius:10px;box-shadow:var(--shadow)}.contextbar small{color:#bdd2c8;text-transform:uppercase;letter-spacing:.8px;font-size:10px}.contextbar strong{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.notice{padding:10px 12px;background:#eef5f1;border:1px solid #d2e7da;color:#245b42;border-radius:8px;font-size:12px;margin:10px 0}.muted{color:var(--muted)}.hidden{display:none!important}.footer-note{font-size:11px;color:var(--muted);margin-top:15px}
 @media(max-width:720px){.span-8,.span-6,.span-4{grid-column:span 12}.stats{grid-template-columns:repeat(2,1fr)}.match-list{grid-template-columns:1fr}header{padding:14px}main{margin-top:16px}}
 </style>
 </head>
@@ -48,6 +48,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
  <select id="savedTournamentSelect" onchange="openTournament(this.value)" aria-label="Saved tournaments"><option value="">Saved tournaments</option></select><span id="activeTournamentLabel" class="muted" style="align-self:center;padding:0 8px;white-space:nowrap">No active tournament</span>
 </nav>
 <main>
+<div class="contextbar"><div><small>Current tournament context</small><br><strong id="globalTournamentContext">No active tournament</strong></div><span id="globalTournamentStage" class="badge">Manager</span></div>
 <section id="dashboard" class="page active">
  <h1 id="dashTitle">Your tournament</h1><p class="sub" id="dashSub">Set up a tournament, add players and generate your draw.</p>
  <div class="stats">
@@ -87,7 +88,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 </section>
 
 <section id="players" class="page">
- <h1>Players</h1><p class="sub">Add individual participants. Player names must be unique within this tournament.</p>
+ <h1>Players — <span class="pageTournamentName"></span></h1><p class="sub">Add individual participants. Player names must be unique within this tournament.</p>
  <div class="card">
   <div class="notice" id="capacityNotice">This tournament is set for 16 players. A knockout draw requires the bracket to be filled so no BYE slots are created.</div><div class="row"><div class="field"><label>Player name</label><input id="playerName" placeholder="Enter full name" onkeydown="if(event.key==='Enter')addPlayer()"></div><div class="field"><label>Optional phone / note</label><input id="playerNote" placeholder="Phone or short note"></div><div class="field" style="flex:0 0 auto;min-width:0"><button onclick="addPlayer()">Add player</button></div></div>
   <div class="row"><div class="field"><label>Quick add multiple players (one per line)</label><textarea id="bulkNames" rows="3" style="width:100%;padding:9px;border:1px solid #cbd5df;border-radius:8px;font:inherit" placeholder="James, 0722456345&#10;Alice, 0712345678&#10;Brian"></textarea><div class="footer-note">Enter each player as <b>Name, phone</b>. Phone is optional.</div></div></div>
@@ -98,13 +99,13 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 </section>
 
 <section id="matches" class="page">
- <h1>Matches & scoring</h1><p class="sub">Enter the frames won by each player. The winner is advanced automatically when the score is valid.</p>
+ <h1>Matches & scoring — <span class="pageTournamentName"></span></h1><p class="sub">Enter the frames won by each player. The winner is advanced automatically when the score is valid.</p>
  <div class="row" style="margin-bottom:12px"><div class="field"><label>Filter matches</label><select id="matchFilter" onchange="renderMatches()"><option value="all">All matches</option><option value="pending">Not completed</option><option value="done">Completed</option></select></div><div class="field"><label>Round</label><select id="roundFilter" onchange="renderMatches()"><option value="all">All rounds</option></select></div></div>
  <div id="matchesList" class="empty">Generate a tournament draw first.</div>
 </section>
 
 <section id="draw" class="page">
- <h1>Draw & standings</h1><p class="sub">View the single-elimination bracket.</p>
+ <h1>Draw & standings — <span class="pageTournamentName"></span></h1><p class="sub">View the single-elimination bracket.</p>
  <div class="card"><div class="row" style="justify-content:space-between;align-items:center"><div><h2>Tournament draw</h2><div class="muted" style="font-size:12px">Generate the draw once registration is complete.</div></div><button onclick="generateDraw()">Generate / regenerate draw</button></div><div id="drawContent" style="margin-top:14px" class="empty">No draw generated yet.</div></div>
 </section>
 
@@ -318,6 +319,7 @@ function renderOverrides(){const rounds=allRounds(),sel=$('overrideRound'),prev=
 function saveRoundRule(){const r=$('overrideRound').value;if(!r)return alert('Generate a draw first.');const mode=$('overrideMode').value;if(mode==='default')delete state.roundRules[r];else{const target=Number($('overrideTarget').value);if(mode==='bestof'&&(target%2===0||target<3))return alert('Best-of must be an odd number: 3, 5, 7 or 9.');state.roundRules[r]={mode,target}}save();alert('Round scoring rule saved. Existing completed scores are not changed.')}
 
 /* ---------- dashboard ---------- */
+function renderContext(){const name=state.tournament.name||'No active tournament';$('globalTournamentContext').textContent=name;$('globalTournamentStage').textContent=state.generated?'Draw in progress':'Setup / registration';document.title=name==='No active tournament'?'CueMaster Lite — Pool Tournament Manager':name+' — CueMaster Lite';document.querySelectorAll('.pageTournamentName').forEach(x=>x.textContent=name)}
 function renderDashboard(){
  const t=state.tournament,real=state.matches.filter(m=>!m.bye),done=real.filter(m=>m.status==='done').length;
  $('dashTitle').textContent=t.name||'Your tournament';
@@ -332,7 +334,7 @@ function renderDashboard(){
  const next=real.filter(m=>m.status!=='done').slice(0,5),nm=$('nextMatches');
  if(next.length){nm.className='';nm.innerHTML='<table><thead><tr><th>Round</th><th>Match</th><th>Scoring</th></tr></thead><tbody>'+next.map(m=>`<tr><td>${esc(m.round)}</td><td>${esc(pname(m.a))} vs ${esc(pname(m.b))}</td><td>${scoreLabel(ruleFor(m.round))}</td></tr>`).join('')+'</tbody></table>'}
  else{nm.className='empty';nm.innerHTML=state.generated?'<span class="muted">No pending matches.</span>':'Generate the draw to see upcoming matches.'}}
-function renderAll(){renderDashboard();renderPlayers();renderMatches();renderDraw();renderRulesSummary();renderSavedTournaments();if($('settings').classList.contains('active'))renderOverrides()}
+function renderAll(){renderContext();renderDashboard();renderPlayers();renderMatches();renderDraw();renderRulesSummary();renderSavedTournaments();if($('settings').classList.contains('active'))renderOverrides()}
 
 /* ---------- backup ---------- */
 function exportData(){const slug=(state.tournament.name||'tournament').replace(/[^A-Za-z0-9._-]+/g,'-').replace(/^-+|-+$/g,'')||'tournament';const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='cuemaster-'+slug+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
@@ -354,20 +356,21 @@ function resetAll(){
  const keep=state.tournament.name,s=fresh();s.tournament.name=keep;state=s;resetUI();save();fillSetup();showPage('dashboard')}
 
 /* ===== Audience scoreboard: separate landscape window, no controls, edge to edge ===== */
+function popupTournamentContext(){const name=state.tournament.name||'Unnamed tournament';return {name,key:activeSavedName||name,json:v=>JSON.stringify(v).replace(/</g,'\\u003c'),slug:name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'tournament'}}
 function openAudienceDisplay(){
-  const w=window.open('','cuemaster-scoreboard','width=1280,height=720');
+  const c=popupTournamentContext(),w=window.open('','cuemaster-scoreboard-'+c.slug,'width=1280,height=720');
   if(!w)return alert('Please allow pop-ups for this page, then try again.');
-  w.document.open();w.document.write(AUDIENCE_HTML);w.document.close();w.focus();
+  w.document.open();w.document.write(AUDIENCE_HTML.replace('__TOURNAMENT_NAME_JSON__',c.json(c.name)).replace('__TOURNAMENT_KEY_JSON__',c.json(c.key)));w.document.close();w.focus();
 }
 function openSponsorDisplay(){
-  const w=window.open('','cuemaster-sponsor','width=1280,height=720');
+  const c=popupTournamentContext(),w=window.open('','cuemaster-sponsor-'+c.slug,'width=1280,height=720');
   if(!w)return alert('Please allow pop-ups for this page, then try again.');
-  w.document.open();w.document.write(SPONSOR_HTML.replace('__SPONSOR_IMAGE__',new URL('fortunate-consultant-sponsor.jpeg',location.href).href));w.document.close();w.focus();
+  w.document.open();w.document.write(SPONSOR_HTML.replace('__SPONSOR_IMAGE__',new URL('fortunate-consultant-sponsor.jpeg',location.href).href).replace('__TOURNAMENT_NAME_TEXT__',esc(c.name)));w.document.close();w.focus();
 }
-const SPONSOR_HTML=`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fortunate Consultant</title><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07110f}body{display:grid;place-items:center;cursor:none;color:#fff;font:3vh system-ui,sans-serif;text-align:center}img{display:block;width:100vw;height:100vh;object-fit:contain;object-position:center;background:#07110f}.hint{position:fixed;bottom:2vh;left:50%;transform:translateX(-50%);background:#8ee0b6;color:#10231d;padding:1vh 2vw;border-radius:99px;font:700 2.2vh system-ui,sans-serif;transition:opacity 1s;z-index:2}</style></head><body><img src="__SPONSOR_IMAGE__" alt="Fortunate Consultant sponsor advertisement" onerror="this.replaceWith(document.createTextNode('Sponsor image not found. Place fortunate-consultant-sponsor.jpeg in the same folder as this page.'))"><div class="hint" id="hint">Double-click or press F for full screen</div><script>function fs(){if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();else document.exitFullscreen&&document.exitFullscreen()}document.addEventListener('dblclick',fs);document.addEventListener('keydown',function(e){if(e.key==='f'||e.key==='F')fs()});setTimeout(function(){document.getElementById('hint').style.opacity=0},6000);<\/script></body></html>`;
+const SPONSOR_HTML=`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fortunate Consultant — __TOURNAMENT_NAME_TEXT__</title><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07110f}body{display:grid;place-items:center;cursor:none;color:#fff;font:3vh system-ui,sans-serif;text-align:center}img{display:block;width:100vw;height:100vh;object-fit:contain;object-position:center;background:#07110f}.hint{position:fixed;bottom:2vh;left:50%;transform:translateX(-50%);background:#8ee0b6;color:#10231d;padding:1vh 2vw;border-radius:99px;font:700 2.2vh system-ui,sans-serif;transition:opacity 1s;z-index:2}.context{position:fixed;top:2vh;left:50%;transform:translateX(-50%);max-width:88vw;padding:1vh 2vw;border-radius:99px;background:#07110fcc;border:1px solid #8ee0b6;color:#fff;font:700 2.3vh system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:3} </style></head><body><div class="context">Tournament: __TOURNAMENT_NAME_TEXT__</div><img src="__SPONSOR_IMAGE__" alt="Fortunate Consultant sponsor advertisement" onerror="this.replaceWith(document.createTextNode('Sponsor image not found. Place fortunate-consultant-sponsor.jpeg in the same folder as this page.'))"><div class="hint" id="hint">Double-click or press F for full screen</div><script>function fs(){if(!document.fullscreenElement)document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();else document.exitFullscreen&&document.exitFullscreen()}document.addEventListener('dblclick',fs);document.addEventListener('keydown',function(e){if(e.key==='f'||e.key==='F')fs()});setTimeout(function(){document.getElementById('hint').style.opacity=0},6000);<\/script></body></html>`;
 const AUDIENCE_HTML=`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Scoreboard</title>
+<title>__TOURNAMENT_NAME_JSON__ — Audience scoreboard</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#0b1512;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;cursor:none}
@@ -400,7 +403,8 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 <div class="hint" id="hint">Double-click or press F for full screen</div>
 <script>
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function getState(){try{return JSON.parse(localStorage.getItem('cuemaster_lite_v1'))}catch(e){return null}}
+var TOURNAMENT_NAME=__TOURNAMENT_NAME_JSON__,TOURNAMENT_KEY=__TOURNAMENT_KEY_JSON__;
+function getState(){try{var all=JSON.parse(localStorage.getItem('cuemaster_saved_tournaments_v1')||'{}');if(all[TOURNAMENT_KEY])return all[TOURNAMENT_KEY];return JSON.parse(localStorage.getItem('cuemaster_lite_v1'))}catch(e){return null}}
 function nm(s,id){var p=s.players.find(function(x){return x.id===id});return p?p.name:'BYE'}
 function lbl(s,m){var r=s.roundRules[m.round]||s.tournament.score;return r.mode==='single'?'Single game':(r.mode==='race'?'Race to ':'Best of ')+r.target}
 var last='';
@@ -408,7 +412,7 @@ function render(){
   var s=getState();if(!s)return;
   var key=JSON.stringify([s.tournament,s.matches,s.players,s.champion]);if(key===last)return;last=key;
   var t=s.tournament;
-  document.getElementById('title').textContent=t.name||'Pool Tournament';
+  document.title=TOURNAMENT_NAME+' — Audience scoreboard';document.getElementById('title').textContent='CueMaster · '+TOURNAMENT_NAME;
   document.getElementById('meta').innerHTML=esc([t.game,t.venue].filter(Boolean).join(' · '));
   var real=s.matches.filter(function(m){return m.a&&m.b});
   var pend=real.filter(function(m){return m.status!=='done'}).slice(0,4);
