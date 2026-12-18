@@ -12,7 +12,7 @@ header{background:var(--nav);color:#fff;padding:17px 22px;display:flex;align-ite
 .brand{font-size:22px;font-weight:800}.brand small{display:block;font-size:10px;font-weight:600;color:#bdd2c8;letter-spacing:1.5px}
 .header-actions{display:flex;gap:8px;flex-wrap:wrap}
 button{border:0;border-radius:8px;padding:10px 13px;font-weight:650;cursor:pointer;background:var(--green);color:#fff;font-size:13px}
-button:hover{filter:brightness(.95)}button.secondary{background:#edf1f4;color:#263544}button.ghost{background:transparent;border:1px solid #ffffff66;color:#fff}button.danger{background:#fff0ef;color:var(--red)}button.small{padding:6px 9px;font-size:12px}
+button:hover{filter:brightness(.95)}button:disabled,select:disabled,input:disabled{cursor:not-allowed;opacity:.62}button.secondary{background:#edf1f4;color:#263544}button.ghost{background:transparent;border:1px solid #ffffff66;color:#fff}button.danger{background:#fff0ef;color:var(--red)}button.small{padding:6px 9px;font-size:12px}
 nav{display:flex;gap:4px;padding:9px 16px;background:#fff;border-bottom:1px solid var(--line);overflow:auto}
 nav button{background:transparent;color:var(--muted);white-space:nowrap;padding:9px 12px}nav button.active{background:var(--green2);color:var(--green)}nav select{width:auto;min-width:170px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--muted);font:inherit}
 main{max-width:1160px;margin:22px auto;padding:0 16px 48px}.page{display:none}.page.active{display:block}
@@ -68,6 +68,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <section id="setup" class="page">
  <h1 id="setupTitle">Tournament setup</h1><p class="sub">Configure a 16- or 32-player single-elimination tournament with Best of 2 or Best of 3 matches.</p>
  <div class="card">
+  <div id="setupLockNotice" class="notice hidden"><b>Settings locked.</b> This tournament has an active draw. Tournament settings cannot be changed mid-tournament. Reset this tournament or create a new one to use different settings.</div>
   <div class="row">
    <div class="field"><label>Tournament name</label><input id="tName" placeholder="e.g. December Pool Championship"></div>
    <div class="field"><label>Date</label><input id="tDate" type="date"></div>
@@ -82,7 +83,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
   <div class="notice">Choose whether matches use <b>Best of 2</b> or <b>Best of 3</b> frames. The selected match length is saved with this tournament and used for every round.</div>
   <div class="field"><label>Match length</label><select id="scoreTarget"><option value="2">Best of 2 frames</option><option value="3" selected>Best of 3 frames</option></select></div>
   <select id="scoreMode" hidden><option value="bestof">Best of frames</option></select>
-  <div class="actions"><button onclick="saveSetup()">Save tournament settings</button><button class="secondary" onclick="showPage('players')">Continue to players →</button></div>
+  <div class="actions"><button id="saveSetupButton" onclick="saveSetup()">Save tournament settings</button><button class="secondary" onclick="showPage('players')">Continue to players →</button></div>
  </div>
  <div class="card"><h2>Competition rules summary</h2><div id="rulesSummary" class="muted">Save settings to see the tournament rules.</div></div>
 </section>
@@ -209,11 +210,14 @@ function required(rule){if(rule.mode==='single')return 1;if(rule.mode==='race')r
 function scoreValid(a,b,rule){const n=required(rule);return (a===n&&b<n)||(b===n&&a<n)}
 
 /* ---------- setup ---------- */
-function fillSetup(){const t=state.tournament;$('setupTitle').textContent=(t.name||'Tournament setup')+(t.name?' — Setup':'');$('tName').value=t.name||'';$('tDate').value=t.date||'';$('tVenue').value=t.venue||'';$('tGame').value=t.game;$('tFormat').value='single';$('qualifiers').value=2;$('playerLimit').value=t.playerLimit||16;$('scoreMode').value='bestof';$('scoreTarget').value=Number(t.score.target)===2?2:3;updateCapacityNotice();renderRulesSummary()}
+function isTournamentLocked(){return Boolean(state.generated||state.matches.length)}
+function updateSetupLock(){const locked=isTournamentLocked();['tName','tDate','tVenue','tGame','playerLimit','scoreTarget'].forEach(id=>$(id).disabled=locked);$('saveSetupButton').disabled=locked;$('setupLockNotice').classList.toggle('hidden',!locked)}
+function fillSetup(){const t=state.tournament;$('setupTitle').textContent=(t.name||'Tournament setup')+(t.name?' — Setup':'');$('tName').value=t.name||'';$('tDate').value=t.date||'';$('tVenue').value=t.venue||'';$('tGame').value=t.game;$('tFormat').value='single';$('qualifiers').value=2;$('playerLimit').value=t.playerLimit||16;$('scoreMode').value='bestof';$('scoreTarget').value=Number(t.score.target)===2?2:3;updateCapacityNotice();updateSetupLock();renderRulesSummary()}
 function updateCapacityNotice(){const limit=Number($('playerLimit').value)||16;$('capacityNotice').textContent='This tournament is set for '+limit+' players. Registration stops at '+limit+'. A knockout draw requires exactly '+limit+' players so no BYE slots are created.'}
 function updateScoringFields(preferred){const m=$('scoreMode').value;$('targetField').classList.toggle('hidden',m==='single');$('targetLabel').textContent=m==='race'?'Frames required to win':'Number of frames';const vals=m==='bestof'?[3,5,7,9]:[1,2,3,4,5,6,7,8,9];const old=typeof preferred==='number'?preferred:Number($('scoreTarget').value);$('scoreTarget').innerHTML=vals.map(v=>`<option value="${v}">${v}</option>`).join('');$('scoreTarget').value=vals.includes(old)?old:3}
 function clearDraw(){state.matches=[];state.roundRules={};state.groups=[];state.bracket=null;state.champion=null;state.generated=false}
 function saveSetup(){
+ if(isTournamentLocked())return alert('Tournament settings are locked while this tournament is in progress. Reset this tournament or create a new one to change them.');
  const mode='bestof',target=Number($('scoreTarget').value)===2?2:3,playerLimit=Number($('playerLimit').value)===32?32:16;
   const name=$('tName').value.trim()||state.tournament.name||'Pool Tournament',format='single';
  if(state.players.length>playerLimit){alert('This tournament already has '+state.players.length+' players. Choose a limit of at least '+state.players.length+' or remove players first.');return}
